@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PPG Signal Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Layout: a bench instrument. Controls on the left, the reading first, then the signal at each circuit stage. */
+:root {
+  --bg: #eef3f4; --panel: #ffffff; --panel-2: #e3ebed; --ink: #142225; --ink-2: #47595d; --ink-3: #647478;
+  --line: #cdd9dc; --grid: #e4ebed; --trace: #0969a8; --beat: #c45a00; --good: #17693f; --bad: #a32d22; --warn: #815400;
+  --display: system-ui, "Segoe UI", sans-serif; --body: system-ui, "Segoe UI", sans-serif; --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #101a1d; --panel: #18262a; --panel-2: #223438; --ink: #e6f0f1; --ink-2: #aebfc2; --ink-3: #8fa2a6;
+  --line: #2f4449; --grid: #263a3e; --trace: #3f97da; --beat: #d1761c; --good: #63d08f; --bad: #ff8d7f; --warn: #eab95b; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #101a1d; --panel: #18262a; --panel-2: #223438; --ink: #e6f0f1; --ink-2: #aebfc2; --ink-3: #8fa2a6;
+  --line: #2f4449; --grid: #263a3e; --trace: #3f97da; --beat: #d1761c; --good: #63d08f; --bad: #ff8d7f; --warn: #eab95b; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--body); }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 44px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+h1 { margin: 0; font: 600 clamp(27px, 4vw, 38px)/1.1 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+header p { margin: 7px 0 0; color: var(--ink-2); max-width: 66ch; }
+.sim-tag { font: 500 12px/1 var(--mono); border: 1px solid var(--warn); color: var(--warn); padding: 8px 10px; border-radius: 3px; white-space: nowrap; }
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; align-items: start; }
+.controls { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 18px; position: sticky; top: calc(14px + env(safe-area-inset-top, 0px)); }
+h2 { margin: 0; font: 600 16px/1.3 var(--display); }
+.eyebrow { font: 500 11px/1.2 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3); }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+button { font: 500 13px/1.2 var(--body); color: var(--ink); background: var(--panel-2); border: 1px solid transparent; border-radius: 4px; padding: 9px 8px; cursor: pointer; }
+button:hover { border-color: var(--trace); }
+button[aria-pressed="true"] { background: var(--trace); color: var(--panel); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--beat); outline-offset: 2px; }
+.field { display: grid; gap: 3px; }
+.field label { display: flex; justify-content: space-between; gap: 10px; font-weight: 500; font-size: 13.5px; }
+.field output { font: 500 13px var(--mono); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.field small { color: var(--ink-3); font-size: 12px; line-height: 1.35; }
+input[type=range] { width: 100%; accent-color: var(--trace); margin: 3px 0; }
+#reseed { width: 100%; }
+.content { display: grid; gap: 18px; min-width: 0; }
+.result { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; display: grid; grid-template-columns: minmax(230px, .8fr) minmax(0, 1.2fr); }
+.reading { padding: 20px 22px; border-right: 1px solid var(--line); display: grid; align-content: start; gap: 5px; min-width: 0; }
+.big { font: 600 clamp(46px, 7vw, 68px)/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.big span { font-size: .3em; letter-spacing: 0; margin-left: 6px; color: var(--ink-2); }
+.big.none { font-size: clamp(27px, 3.4vw, 34px); line-height: 1.15; letter-spacing: -.01em; padding-block: 8px; }
+.status { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; font-size: 13.5px; }
+.status.ok { color: var(--good); } .status.no { color: var(--bad); }
+#why { color: var(--ink-2); font-size: 14px; }
+.truth { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 7px; color: var(--ink-2); font: 400 12.5px var(--mono); }
+.checks { padding: 16px 20px; min-width: 0; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th { text-align: left; font: 500 11px var(--mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; padding: 0 8px 5px 0; }
+td { padding: 3.5px 8px 3.5px 0; border-top: 1px solid var(--grid); white-space: nowrap; font-variant-numeric: tabular-nums; }
+td:first-child { white-space: normal; min-width: 130px; }
+td.num { font-family: var(--mono); font-size: 12.5px; }
+.mark { font-weight: 600; } .mark.pass { color: var(--good); } .mark.fail { color: var(--bad); } .mark.skip { color: var(--ink-3); font-weight: 400; }
+.stages { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px 12px; display: grid; gap: 4px; }
+.stages > p { margin: 2px 0 8px; color: var(--ink-2); font-size: 13.5px; }
+.stage { display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 16px; padding-block: 12px; border-top: 1px solid var(--line); }
+.stage h3 { margin: 2px 0 3px; font: 600 14px/1.25 var(--body); }
+.stage p { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.stage .value { margin-top: 6px; font: 500 12px/1.4 var(--mono); color: var(--ink); }
+.plot { position: relative; height: 128px; min-width: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+#tip { position: fixed; z-index: 5; pointer-events: none; background: var(--ink); color: var(--bg); font: 500 12px/1.45 var(--mono); padding: 6px 8px; border-radius: 3px; white-space: nowrap; }
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; padding-inline: 2px; color: var(--ink-2); font-size: 13.5px; }
+.notes h2 { font-size: 14px; color: var(--ink); margin-bottom: 4px; }
+.notes p { margin: 0; }
+@media (max-width: 980px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .controls { position: static; }
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+  .presets { grid-template-columns: repeat(4, 1fr); }
+}
+@media (max-width: 680px) {
+  .result { grid-template-columns: minmax(0, 1fr); }
+  .reading { border-right: 0; border-bottom: 1px solid var(--line); }
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .sliders { grid-template-columns: minmax(0, 1fr); }
+  .presets { grid-template-columns: 1fr 1fr; }
+  .notes { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+body { margin: 0; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>PPG Signal Lab</h1>
+      <p>Follow a simulated heartbeat from the light sensor through the analog circuit, ADC and heart-rate software of the Rev B PPG pulse sensor.</p>
+    </div>
+    <div class="sim-tag">SIMULATION · NO HARDWARE DATA</div>
+  </header>
+
+  <div class="layout">
+    <aside class="controls" aria-label="Simulation controls">
+      <div>
+        <div class="eyebrow">Scenario</div>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div class="sliders" style="display:grid;gap:14px">
+        <div class="field"><label for="bpm">Heart rate <output id="bpm-v"></output></label><input id="bpm" type="range" min="40" max="200" step="1"><small>Simulated true rate</small></div>
+        <div class="field"><label for="pi">Pulse strength <output id="pi-v"></output></label><input id="pi" type="range" min="0" max="3" step="0.1"><small>Beat size as a share of the light</small></div>
+        <div class="field"><label for="idc">Light on sensor <output id="idc-v"></output></label><input id="idc" type="range" min="0.2" max="20" step="0.1"><small>The amplifier saturates at 16.2 µA</small></div>
+        <div class="field"><label for="flicker">Lamp flicker <output id="flicker-v"></output></label><input id="flicker" type="range" min="0" max="1000" step="10"><small>100 Hz flicker from mains lighting</small></div>
+        <div class="field"><label for="motion">Finger movement <output id="motion-v"></output></label><input id="motion" type="range" min="0" max="300" step="5"><small>Four short movement bursts</small></div>
+      </div>
+      <button id="reseed" type="button">Run with new random noise</button>
+    </aside>
+
+    <main class="content">
+      <section class="result" aria-live="polite">
+        <div class="reading">
+          <div class="eyebrow">Software result</div>
+          <div class="big" id="big"></div>
+          <div class="status" id="status"></div>
+          <div id="why"></div>
+          <div class="truth" id="truth"></div>
+        </div>
+        <div class="checks">
+          <table>
+            <thead><tr><th>Quality check</th><th>Value</th><th>Limit</th><th>Result</th></tr></thead>
+            <tbody id="checks"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="stages">
+        <h2>Signal at each stage</h2>
+        <p>Showing 10 to 20 s of a 30 s run. Hover or drag across a plot to read all stages at the same moment.</p>
+        <div id="stages"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="notes">
+    <div><h2>What runs here</h2><p>A time-domain model of the schematic, 16× ADC averaging, and a heart-rate algorithm with signal-quality checks.</p></div>
+    <div><h2>What it cannot show</h2><p>Real fingers, optics, sensor placement, skin tone, and real noise. No board has been built, so no value on this page is a measurement.</p></div>
+    <div><h2>Safety</h2><p>This is an engineering demonstrator. It is not a medical device and must not be used to assess anyone's health.</p></div>
+  </footer>
+</div>
+<div id="tip" hidden></div>
+
+<script src="ppg-sim.js"></script>
+<script>
+(() => {
+  const PRESETS = [
+    ["Resting", { bpm: 72, pi: 1, idc: 2, flicker: 0, motion: 0 }],
+    ["Weak pulse", { bpm: 58, pi: 0.3, idc: 1, flicker: 0, motion: 0 }],
+    ["Exercise", { bpm: 165, pi: 1.5, idc: 3, flicker: 0, motion: 0 }],
+    ["Lamp flicker", { bpm: 72, pi: 1, idc: 2, flicker: 300, motion: 0 }],
+    ["Finger moving", { bpm: 84, pi: 1, idc: 2, flicker: 0, motion: 120 }],
+    ["Too much light", { bpm: 72, pi: 1, idc: 18, flicker: 0, motion: 0 }],
+    ["No finger", { bpm: 72, pi: 0, idc: 0.2, flicker: 0, motion: 0 }],
+    ["Very fast", { bpm: 200, pi: 1, idc: 3, flicker: 0, motion: 0 }],
+  ];
+  const REASONS = {
+    clipped: "The signal is hitting the ADC limits.",
+    no_signal: "The pulse is too small to measure.",
+    too_few_beats: "Too few beats were found.",
+    implausible_rate: "The beat timing is outside 40 to 200 BPM.",
+    irregular_beats: "The detected beats are too irregular.",
+    no_dominant_rhythm: "No single steady rhythm stands out from the noise.",
+    methods_disagree: "The beat count and frequency estimate disagree.",
+    non_physiological_periodic: "The signal looks like vibration, not a pulse.",
+  };
+  const $ = (id) => document.getElementById(id);
+  const state = { bpm: 72, pi: 1, idc: 2, flicker: 0, motion: 0, seed: 7 };
+  const fields = { bpm: (v) => `${v} BPM`, pi: (v) => `${(+v).toFixed(1)} %`, idc: (v) => `${(+v).toFixed(1)} µA`, flicker: (v) => `${v} nA`, motion: (v) => `${v} nA` };
+  const VIEW = [1000, 2000];
+  const STAGES = [
+    { id: "light", title: "1 · Photodiode", text: "Blood absorbs light, so each beat lowers the current.", unit: "µA", digits: 3, get: (r) => r.sim.current, scale: 1e6 },
+    { id: "tia", title: "2 · TIA output", text: "100 kΩ converts current to voltage around 1.65 V.", unit: "V", digits: 3, get: (r) => r.sim.tiaOut, scale: 1 },
+    { id: "adc", title: "3 · ADC input", text: "AC coupling, ×101 gain and filters, band 0.40 to 5.25 Hz.", unit: "V", digits: 3, get: (r) => r.sim.ppgOut, scale: 1 },
+    { id: "soft", title: "4 · Software", text: "Zero-phase filter, inverted. Diamonds mark detected beats.", unit: "mV", digits: 1, get: (r) => r.res.filtered, scale: 1000, beats: true },
+  ];
+
+  $("stages").innerHTML = STAGES.map((s) => `<article class="stage"><div><h3>${s.title}</h3><p>${s.text}</p><div class="value" id="${s.id}-value"></div></div><div class="plot"><canvas id="${s.id}-plot" role="img"></canvas></div></article>`).join("");
+  $("presets").innerHTML = PRESETS.map(([name], i) => `<button type="button" data-i="${i}" aria-pressed="false">${name}</button>`).join("");
+
+  let result = null, pending = false, cursor = null;
+
+  function nice(min, max) {
+    let span = max - min;
+    if (span <= 0) { span = Math.max(Math.abs(max) * 0.02, 1e-3); min -= span / 2; max += span / 2; }
+    min -= span * 0.1; max += span * 0.1; span = max - min;
+    const raw = span / 3, pow = 10 ** Math.floor(Math.log10(raw)), n = raw / pow;
+    const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, ticks = [];
+    for (let k = 0, v = lo; v <= hi + step / 2; k++, v = lo + k * step) ticks.push(v);
+    return { lo, hi, ticks, step };
+  }
+  const tickText = (v, step) => v.toFixed(Math.max(0, Math.min(4, -Math.floor(Math.log10(step) + 1e-9))));
+
+  function draw(s) {
+    const c = $(`${s.id}-plot`), box = c.getBoundingClientRect();
+    if (!box.width || !result) return;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(box.width * dpr); c.height = Math.round(box.height * dpr);
+    const g = c.getContext("2d"), css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
+    g.scale(dpr, dpr);
+    const W = box.width, H = box.height, L = 54, R = 10, T = 8, B = 23, data = s.get(result);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = VIEW[0]; i < VIEW[1]; i++) { const v = data[i] * s.scale; if (v < lo) lo = v; if (v > hi) hi = v; }
+    const y = nice(lo, hi), X = (i) => L + ((i - VIEW[0]) / (VIEW[1] - 1 - VIEW[0])) * (W - L - R), Y = (v) => T + (1 - (v - y.lo) / (y.hi - y.lo)) * (H - T - B);
+    g.font = "11px ui-monospace, Consolas, monospace"; g.textBaseline = "middle"; g.lineWidth = 1;
+    y.ticks.forEach((v) => {
+      g.strokeStyle = col("--grid"); g.beginPath(); g.moveTo(L, Math.round(Y(v)) + .5); g.lineTo(W - R, Math.round(Y(v)) + .5); g.stroke();
+      g.fillStyle = col("--ink-3"); g.textAlign = "right"; g.fillText(tickText(v, y.step), L - 7, Y(v));
+    });
+    g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = col("--ink-3");
+    for (let sec = 10; sec <= 20; sec += 2) { const x = X(Math.min(sec * 100, VIEW[1] - 1)); g.fillText(`${sec}${sec === 20 ? " s" : ""}`, Math.min(x, W - R - 12), H - 5); }
+    g.strokeStyle = col("--trace"); g.lineWidth = 1.6; g.lineJoin = "round"; g.beginPath();
+    for (let i = VIEW[0]; i < VIEW[1]; i++) { const px = X(i), py = Y(data[i] * s.scale); if (i === VIEW[0]) g.moveTo(px, py); else g.lineTo(px, py); }
+    g.stroke();
+    if (s.beats) {
+      result.res.peaks.filter((p) => p >= VIEW[0] && p < VIEW[1]).forEach((p) => {
+        const px = X(p), py = Y(data[p] * s.scale), r = 5;
+        g.beginPath(); g.moveTo(px, py - r); g.lineTo(px + r, py); g.lineTo(px, py + r); g.lineTo(px - r, py); g.closePath();
+        g.fillStyle = col("--beat"); g.strokeStyle = col("--panel"); g.lineWidth = 1.5; g.fill(); g.stroke();
+      });
+    }
+    if (cursor !== null) {
+      const px = X(cursor);
+      g.strokeStyle = col("--ink-2"); g.lineWidth = 1; g.beginPath(); g.moveTo(px, T); g.lineTo(px, H - B); g.stroke();
+      g.beginPath(); g.arc(px, Y(data[cursor] * s.scale), 4, 0, Math.PI * 2); g.fillStyle = col("--trace"); g.strokeStyle = col("--panel"); g.lineWidth = 2; g.fill(); g.stroke();
+    }
+    c._x = { L, R };
+  }
+  const drawAll = () => STAGES.forEach(draw);
+
+  function pp(a) { let lo = Infinity, hi = -Infinity; for (let i = VIEW[0]; i < VIEW[1]; i++) { if (a[i] < lo) lo = a[i]; if (a[i] > hi) hi = a[i]; } return hi - lo; }
+  function avg(a) { let s = 0; for (let i = VIEW[0]; i < VIEW[1]; i++) s += a[i]; return s / (VIEW[1] - VIEW[0]); }
+
+  function readouts() {
+    const r = result;
+    $("light-value").textContent = `${(avg(r.sim.current) * 1e6).toFixed(2)} µA mean`;
+    $("tia-value").textContent = r.sim.tiaSaturated > 0.01 ? "SATURATED at 3.27 V" : `${avg(r.sim.tiaOut).toFixed(3)} V mean`;
+    $("adc-value").textContent = `${pp(r.sim.ppgOut).toFixed(3)} V p-p`;
+    $("soft-value").textContent = `${r.res.peaks.length} beats in 30 s`;
+    STAGES.forEach((s) => { const d = s.get(r); $(`${s.id}-plot`).setAttribute("aria-label", `${s.title}: ${(pp(d) * s.scale).toFixed(s.digits)} ${s.unit} peak to peak from 10 to 20 seconds. ${$(`${s.id}-value`).textContent}.`); });
+  }
+
+  function renderResult() {
+    const { res } = result, L = PPGSim.LIMITS, q = res.quality;
+    const big = $("big"), status = $("status");
+    if (res.valid) {
+      big.className = "big"; big.innerHTML = `${res.bpm.toFixed(1)}<span>BPM</span>`;
+      status.className = "status ok"; status.textContent = "✓ Valid reading"; $("why").textContent = "All quality checks passed.";
+    } else {
+      big.className = "big none"; big.textContent = "No valid reading";
+      status.className = "status no"; status.textContent = "✕ BPM withheld"; $("why").textContent = result.sim.tiaSaturated > 0.01 ? "Too much light: the sensor amplifier is saturated." : REASONS[res.reason] || res.reason;
+    }
+    const noPulse = state.pi === 0;
+    $("truth").innerHTML = `<span>True rate: ${noPulse ? "no pulse" : state.bpm + " BPM"}</span>` + (res.valid && !noPulse ? `<span>Error: ${Math.abs(res.bpm - state.bpm).toFixed(1)} BPM</span>` : "");
+    const row = (name, v, fmt, limit, pass) => {
+      const known = v !== undefined;
+      return `<tr><td>${name}</td><td class="num">${known ? fmt(v) : "–"}</td><td class="num">${limit}</td><td class="mark ${known ? (pass(v) ? "pass" : "fail") : "skip"}">${known ? (pass(v) ? "✓ Pass" : "✕ Fail") : "Not reached"}</td></tr>`;
+    };
+    const pct = (v) => `${(v * 100).toFixed(1)} %`, n2 = (v) => v.toFixed(2);
+    $("checks").innerHTML = [
+      row("ADC clipping", q.clippedFraction, pct, "≤ 0.5 %", (v) => v <= L.maxClipped),
+      row("Pulse size", res.pulsePpMv, (v) => `${v.toFixed(1)} mV`, "≥ 5 mV", (v) => v >= L.minPulseMv),
+      row("Rhythm strength", q.spectralConcentration, n2, "≥ 0.45", (v) => v >= L.minConcentration),
+      row("Good beats", q.goodBeatFraction, pct, "≥ 85 %", (v) => v >= L.minGoodBeats),
+      row("Beat regularity", q.ibiCv, (v) => v.toFixed(3), "≤ 0.12", (v) => v <= L.maxIbiCv),
+      row("Methods agree", q.methodDisagreement, (v) => `${v.toFixed(1)} BPM`, "≤ 5 BPM", (v) => v <= L.maxDisagreement),
+      row("Pulse-like shape", q.waveformResidual, (v) => v.toFixed(3), "≥ 0.02", (v) => v >= L.minResidual),
+    ].join("");
+  }
+
+  function compute() {
+    pending = false;
+    const sim = PPGSim.simulate({ bpm: state.bpm, pi: state.pi, idcUa: state.idc, flickerNa: state.flicker, motionNa: state.motion, seed: state.seed });
+    result = { sim, res: PPGSim.analyze(sim.counts) };
+    renderResult(); readouts(); drawAll();
+  }
+  const schedule = () => { if (!pending) { pending = true; requestAnimationFrame(compute); } };
+
+  function syncControls() {
+    Object.keys(fields).forEach((k) => { $(k).value = state[k]; $(`${k}-v`).textContent = fields[k](state[k]); });
+    const match = PRESETS.findIndex(([, p]) => Object.keys(p).every((k) => p[k] === state[k]));
+    document.querySelectorAll("#presets button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === match)));
+  }
+  Object.keys(fields).forEach((k) => $(k).addEventListener("input", (e) => { state[k] = +e.target.value; syncControls(); schedule(); }));
+  $("presets").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; Object.assign(state, PRESETS[+b.dataset.i][1]); syncControls(); schedule(); });
+  $("reseed").addEventListener("click", () => { state.seed = (state.seed * 16807 + 11) % 2147483647; schedule(); });
+
+  function hover(e, s) {
+    const c = e.currentTarget, b = c.getBoundingClientRect(), m = c._x;
+    if (!m || !result) return;
+    const f = Math.max(0, Math.min(1, (e.clientX - b.left - m.L) / (b.width - m.L - m.R)));
+    cursor = Math.round(VIEW[0] + f * (VIEW[1] - 1 - VIEW[0]));
+    drawAll();
+    const tip = $("tip");
+    tip.innerHTML = `t = ${(cursor / 100).toFixed(2)} s<br>` + STAGES.map((x) => `${x.title.slice(4)}: ${(x.get(result)[cursor] * x.scale).toFixed(x.digits)} ${x.unit}`).join("<br>");
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, e.clientX + (e.clientX + w + 22 > innerWidth ? -w - 12 : 12)))}px`;
+    tip.style.top = `${Math.max(6, Math.min(innerHeight - h - 6, e.clientY - h / 2))}px`;
+  }
+  const leave = () => { cursor = null; $("tip").hidden = true; drawAll(); };
+  STAGES.forEach((s) => { const c = $(`${s.id}-plot`); c.addEventListener("pointermove", (e) => hover(e, s)); c.addEventListener("pointerdown", (e) => hover(e, s)); c.addEventListener("pointerleave", leave); });
+
+  new ResizeObserver(drawAll).observe($("stages"));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll);
+  new MutationObserver(drawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+  syncControls();
+  compute();
+})();
+</script>
+</body>
+</html>

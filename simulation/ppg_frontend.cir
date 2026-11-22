@@ -1,0 +1,45 @@
+* PPG analog front end, schematic Rev B. Run all checks: python simulation/run_all.py
+.include models.inc
+
+VDD vdd 0 3.3
+
+* ---- Mid-rail reference ----
+R6 vdd vmid_ref 100k
+R7 vmid_ref 0 100k
+C4 vmid_ref 0 1u
+XU2A vmid_ref vmid vmid vdd 0 opamp gbw=1e6 rout=100
+
+* ---- Photodiode (BPW 34 S, zero bias, 72 pF) ----
+* 2 uA DC with 1 % pulsatile modulation: 20 nA peak-to-peak at 1.2 Hz (72 BPM)
+Iph tia_in vmid DC 2u AC 1 SIN(2u 10n 1.2)
+Cd  tia_in vmid 72p
+Rsh tia_in vmid 500meg
+
+* ---- TIA (U1A = OPA2333) ----
+XU1A vmid tia_in tia_out vdd 0 opamp gbw=350e3 rout=500
+R1 tia_in tia_out 100k
+C1 tia_in tia_out 1n
+
+* ---- High-pass + gain x101 (U1B = OPA2333) ----
+C2 tia_out hp_node 1u
+R2 hp_node vmid 330k
+XU1B hp_node gain_fb gain_out vdd 0 opamp gbw=350e3 rout=500
+R3 gain_fb vmid 10k
+R4 gain_fb gain_out 1Meg
+C9 gain_fb gain_out 10n
+
+* ---- Low-pass to ADC0 ----
+R5 gain_out ppg_out 100k
+C3 ppg_out 0 330n
+
+* ---- TIA DC monitor to ADC1 ----
+R12 tia_out tia_dc 10k
+C10 tia_dc 0 1u
+
+.control
+op
+print v(vmid) v(tia_out) v(tia_dc) v(ppg_out)
+ac dec 50 0.01 10k
+meas ac peak_db MAX vdb(ppg_out)
+.endc
+.end

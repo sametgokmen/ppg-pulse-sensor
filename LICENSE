@@ -1,0 +1,22 @@
+PPG Pulse Sensor
+Copyright (c) 2026 Samet Gökmen
+
+This repository uses separate licenses:
+
+Hardware design: CERN-OHL-P-2.0, see LICENSES/CERN-OHL-P-2.0.txt
+  hardware/,
+  simulation/kicad/ KiCad project files and workbook
+
+Code and simulation models: MIT, see LICENSES/MIT.txt
+  demo/, simulation/*.py, simulation/*.cir, simulation/models.inc,
+  simulation/kicad/ppg_models.lib
+
+Documentation and images: CC-BY-4.0, see LICENSES/CC-BY-4.0.txt
+  README.md, docs/
+
+KiCad library symbols and footprints embedded in the design remain under the
+KiCad library license: https://www.kicad.org/libraries/license/
+
+The hardware is distributed WITHOUT ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING
+OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A PARTICULAR PURPOSE.
+It has not been physically validated and is not a medical device.

@@ -1,0 +1,23 @@
+* LED current driver, schematic Rev B (R8, R11, C5, U2B, R9, Q1, R10, D2)
+* Run all checks: python simulation/run_all.py
+.include models.inc
+
+VDD vdd 0 3.3
+VPWM pwm 0 DC 0
+R8 pwm ctrl 10k
+R11 ctrl 0 2.49k
+C5 ctrl 0 4.7u
+XU2B ctrl sense gate vdd 0 opamp gbw=1e6 rout=300
+R9 gate g 100
+M1 k g sense sense NM_TYP
+Cgs g sense 21p
+Cgd g k 6p
+R10 sense 0 47
+D2 vdd k LED_TYP
+
+.control
+dc VPWM 0 3.3 0.05
+let i_ma = -i(VDD)*1000
+print i_ma[66]
+.endc
+.end

@@ -1,0 +1,46 @@
+* Behavioral SPICE models for the KiCad simulation copy of the PPG schematic.
+* They are fitted to datasheet values and are not manufacturer models.
+* Results from these models are simulations, not hardware measurements.
+
+* Rail-limited single-pole op amps for the 3.3 V supply.
+.subckt OPA2333_SIM inp inn out
+Rin inp inn 1G
+Eg g 0 inp inn 1e5
+Rp g p 1k
+Cp p 0 45.5u
+Bo o 0 V = max(0.03, min(3.27, v(p)))
+Ro o out 500
+.ends
+
+.subckt MCP6002_SIM inp inn out
+Rin inp inn 1G
+Eg g 0 inp inn 1e5
+Rp g p 1k
+Cp p 0 15.9u
+Bo o 0 V = max(0.03, min(3.27, v(p)))
+Ro o out 300
+.ends
+
+* BSS138: Vgs(th) 1.3 V typical, Ciss 27 pF, Crss 6 pF.
+.subckt BSS138_SIM g s d
+M1 d g s s NM L=1u W=1u
+Cgs g s 21p
+Cgd g d 6p
+.model NM NMOS(LEVEL=1 VTO=1.3 KP=0.6 LAMBDA=0.02)
+.ends
+
+* APTD3216F3C-P22 IR LED: Vf about 1.2 V at 20 mA.
+.subckt IRLED_SIM k a
+D1 a k LED
+.model LED D(IS=4.7e-13 N=1.8 RS=3 CJO=20p)
+.ends
+
+* BPW 34 S with a simulated finger.
+* 2 uA DC with a 20 nA peak-to-peak heartbeat at 72 BPM. Each beat lowers the current.
+* Iac is the 1 A small-signal source used only by the AC analysis.
+.subckt BPW34S_FINGER k a
+Bph k a I = 2u - 20n*0.05*sin(2*3.14159265*0.25*time) - 20n*(exp(-0.5*(((time-0.8333*floor(time/0.8333))-0.15)/0.07)^2) + 0.35*exp(-0.5*(((time-0.8333*floor(time/0.8333))-0.42)/0.10)^2))
+Iac k a DC 0 AC 1
+Cd k a 72p
+Rsh k a 500Meg
+.ends

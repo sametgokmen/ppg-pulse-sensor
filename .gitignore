@@ -1,0 +1,19 @@
+# KiCad local files
+*.lck
+*.kicad_prl
+*-backups/
+.history/
+fp-info-cache
+_autosave-*
+*.bak
+
+# Python
+__pycache__/
+*.py[cod]
+
+# OS and editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

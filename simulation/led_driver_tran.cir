@@ -1,0 +1,21 @@
+* LED driver step response with the PWM filter bypassed, schematic Rev B
+* Run all checks: python simulation/run_all.py
+.include models.inc
+
+VDD vdd 0 3.3
+VCTRL ctrl 0 PULSE(0 0.658 1m 1u 1u 50m 100m)
+XU2B ctrl sense gate vdd 0 opamp gbw=1e6 rout=300
+R9 gate g 100
+M1 k g sense sense NM_TYP
+Cgs g sense 21p
+Cgd g k 6p
+R10 sense 0 47
+D2 vdd k LED_TYP
+
+.control
+tran 1u 6m
+meas tran v_final AVG v(sense) FROM=4m TO=6m
+meas tran v_peak MAX v(sense)
+print v_final/47 v_peak/47
+.endc
+.end
