@@ -1,0 +1,4 @@
+*.inc linguist-detectable=false
+*.py linguist-detectable=false
+*.kicad_sch linguist-detectable=true
+*.kicad_pcb linguist-detectable=true
