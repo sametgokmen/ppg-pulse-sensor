@@ -99,6 +99,18 @@ def frontend(work):
         check(test_id, f"Saturation time after {step * 1e6:.0f} uA step", (last.max() - 2.0) if len(last) else 0, 0, limit, "s")
 
 
+def adc_load(work):
+    load = [(r"^C3 .*$", "C3 ppg_out 0 3.3u\nRadc ppg_out 0 100k")]
+    d = np.atleast_2d(run(work, netlist("ppg_frontend.cir", load), "op\nwrdata opl.txt v(ppg_out)", "opl.txt"))
+    check("SIM-28", "PPG_OUT DC bias, 100 kOhm ADC load", d[0, 1], 1.45, 1.55, "V")
+    d = run(work, netlist("ppg_frontend.cir", load), "ac dec 200 0.01 10k\nwrdata acl.txt v(ppg_out)", "acl.txt")
+    f, mag = d[:, 0], np.hypot(d[:, 1], d[:, 2])
+    pk = mag.argmax()
+    band = np.where(mag >= mag[pk] / math.sqrt(2))[0]
+    check("SIM-29", "Peak transimpedance, 100 kOhm ADC load", mag[pk] / 1e6, 8.0, 8.7, "MOhm")
+    check("SIM-30", "Upper -3 dB corner, 100 kOhm ADC load", f[band[-1]], 5.2, 5.9, "Hz")
+
+
 def stability(work):
     for test_id, cd in (("SIM-14", 72), ("SIM-15", 110)):
         body = f"""* TIA loop
@@ -120,8 +132,8 @@ XU mid inn out vdd 0 opamp gbw=350e3 rout=500
 R4 sense out 1Meg
 C9 sense out 10n
 Cin sense mid 4p
-R5 out p2 100k
-C3 p2 0 330n
+R5 out p2 10k
+C3 p2 0 3.3u
 """
     check("SIM-16", "Gain stage phase margin", phase_margin(work, body)[0], 60, 180, "deg")
     for k, rout in enumerate((100, 300, 1000)):
@@ -162,7 +174,7 @@ def plot_results(work, path):
     tr = run(work, netlist("ppg_frontend.cir"), "tran 2m 14 0 2m\nwrdata tran.txt v(ppg_out)", "tran.txt")
     fig, ax = plt.subplots(2, 1, figsize=(9, 6))
     ax[0].semilogx(ac[:, 0], np.hypot(ac[:, 1], ac[:, 2]) / 1e6)
-    ax[0].set(xlabel="Frequency (Hz)", ylabel="Transimpedance (MOhm)", title="Simulated Rev B response (behavioral models)")
+    ax[0].set(xlabel="Frequency (Hz)", ylabel="Transimpedance (MOhm)", title="Simulated Rev C response (behavioral models)")
     m = tr[:, 0] >= 8
     ax[1].plot(tr[m, 0], tr[m, 1])
     ax[1].set(xlabel="Time (s)", ylabel="PPG_OUT (V)", title="Simulated 1 % pulse on 2 uA DC, 72 BPM")
@@ -182,6 +194,7 @@ def main():
         frontend(work)
         stability(work)
         led(work)
+        adc_load(work)
         if "--plot" in sys.argv:
             plot_results(work, sys.argv[sys.argv.index("--plot") + 1])
     finally:

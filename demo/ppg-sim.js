@@ -8,7 +8,7 @@
 
   const FS = 100, OVERSAMPLE = 16, ADC_FS = FS * OVERSAMPLE, SECONDS = 30;
   const VDD = 3.3, VMID = 1.65, SWING = 0.03;
-  const R1 = 100e3, C1 = 1e-9, C2 = 1e-6, R2 = 330e3, R3 = 10e3, R4 = 1e6, C9 = 10e-9, R5 = 100e3, C3 = 330e-9;
+  const R1 = 100e3, C1 = 1e-9, C2 = 1e-6, R2 = 330e3, R3 = 10e3, R4 = 1e6, C9 = 10e-9, R5 = 10e3, C3 = 3.3e-6;
   const ANALOG_NOISE_A_RTHZ = 1.41e-12; // calculated total at 2 uA
 
   const ADC_FULL_SCALE = 65535, BPM_MIN = 40, BPM_MAX = 200;
@@ -65,7 +65,7 @@
 
   const clip = (v) => Math.min(VDD - SWING, Math.max(SWING, v));
 
-  /* Time-domain model of the Rev B schematic, run at the ADC's 1600 Hz channel rate.
+  /* Time-domain model of the Rev C schematic, run at the ADC's 1600 Hz channel rate.
    * opts.stimulus(t) replaces the photocurrent, for frequency-response checks. */
   function simulate(opts) {
     const o = Object.assign({ bpm: 72, pi: 1, idcUa: 2, flickerNa: 0, motionNa: 0, adcMv: 2.29, seed: 1 }, opts);

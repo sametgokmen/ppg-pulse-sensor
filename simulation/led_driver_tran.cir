@@ -1,4 +1,4 @@
-* LED driver step response with the PWM filter bypassed, schematic Rev B
+* LED driver step response with the PWM filter bypassed, schematic Rev C
 * Run all checks: python simulation/run_all.py
 .include models.inc
 

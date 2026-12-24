@@ -1,4 +1,4 @@
-* LED current driver, schematic Rev B (R8, R11, C5, U2B, R9, Q1, R10, D2)
+* LED current driver, schematic Rev C (R8, R11, C5, U2B, R9, Q1, R10, D2)
 * Run all checks: python simulation/run_all.py
 .include models.inc
 

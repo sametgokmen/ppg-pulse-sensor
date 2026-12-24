@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "PPG Pulse Sensor - KiCad simulation copy")
-		(rev "B")
+		(rev "C")
 		(comment 1 "Discrete reflective PPG front end")
 	)
 	(lib_symbols
@@ -7852,7 +7852,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "10k"
 			(at 269.24 76.2 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8203,7 +8203,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "330n"
+		(property "Value" "3.3u"
 			(at 292.1 87.63 0)
 			(show_name no)
 			(do_not_autoplace no)

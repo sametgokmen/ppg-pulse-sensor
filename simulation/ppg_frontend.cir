@@ -1,4 +1,4 @@
-* PPG analog front end, schematic Rev B. Run all checks: python simulation/run_all.py
+* PPG analog front end, schematic Rev C. Run all checks: python simulation/run_all.py
 .include models.inc
 
 VDD vdd 0 3.3
@@ -29,8 +29,8 @@ R4 gain_fb gain_out 1Meg
 C9 gain_fb gain_out 10n
 
 * ---- Low-pass to ADC0 ----
-R5 gain_out ppg_out 100k
-C3 ppg_out 0 330n
+R5 gain_out ppg_out 10k
+C3 ppg_out 0 3.3u
 
 * ---- TIA DC monitor to ADC1 ----
 R12 tia_out tia_dc 10k
